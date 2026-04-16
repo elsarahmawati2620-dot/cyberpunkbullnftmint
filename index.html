@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cyberpunk Bull NFT — Official Collection on Tempo Chain</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/web3/4.0.0/web3.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+    body { font-family: 'VT323', monospace; }
+    .glitch { color: #00f0ff; font-family: 'Press Start 2P', cursive; text-shadow: 0 0 10px #ff00ff, 0 0 20px #00ffff; animation: glitch 1s infinite linear alternate; }
+    @keyframes glitch { 0% { text-shadow: 2px 0 #ff00ff, -2px 0 #00ffff; } 20% { text-shadow: -2px 0 #ff00ff, 2px 0 #00ffff; } 40% { text-shadow: 2px 0 #ff00ff, -2px 0 #00ffff; } }
+
+    .nft-card { transition: all 0.4s ease; cursor: pointer; }
+    .nft-card:hover { transform: translateY(-12px) scale(1.06); box-shadow: 0 0 60px #ff00ff, 0 0 40px #00ffff; }
+
+    .neon-button { 
+      transition: all 0.3s; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center;
+      gap: 8px;
+    }
+    .neon-button:hover { 
+      box-shadow: 0 0 40px #ff00ff, 0 0 60px #00ffff; 
+      transform: scale(1.05); 
+    }
+
+    .rarity-legendary { background-color: #ff00ff; color: #000; font-weight: bold; }
+    .rarity-epic { background-color: #aa00ff; color: #fff; font-weight: bold; }
+    .rarity-rare { background-color: #00ffff; color: #000; font-weight: bold; }
+
+    /* Animasi Loading Mint */
+    #mint-loading {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(10, 0, 31, 0.96); z-index: 2000;
+      align-items: center; justify-content: center; flex-direction: column;
+      backdrop-filter: blur(10px);
+    }
+    .cyber-spinner {
+      width: 90px; height: 90px;
+      border: 8px solid #00ffff; border-top-color: #ff00ff;
+      border-radius: 50%; animation: spin 0.9s linear infinite;
+      box-shadow: 0 0 35px #00ffff, 0 0 70px #ff00ff;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text {
+      margin-top: 28px; font-size: 1.65rem; color: #00ffff;
+      text-shadow: 0 0 25px #00ffff, 0 0 50px #ff00ff;
+      animation: pulse 1.4s infinite; letter-spacing: 3px;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.7; } }
+  </style>
+</head>
+<body class="bg-black text-[#00ffcc] overflow-x-hidden">
+
+  <!-- Navbar tanpa logo cyber fox -->
+  <nav class="fixed top-0 w-full z-50 bg-black/90 backdrop-blur-md border-b border-[#ff00ff]/30">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <span class="text-4xl">🐂</span>
+        <h1 class="text-3xl font-bold tracking-widest glitch">CYBERBULL 77</h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="addTempoNetwork()" 
+                class="neon-button px-8 py-3.5 border-2 border-[#ff00ff] text-[#ff00ff] hover:bg-[#ff00ff]/10 font-bold rounded-2xl text-sm">
+          ADD TEMPO NETWORK
+        </button>
+
+        <button id="connectButton" onclick="connectWallet()" 
+                class="neon-button px-10 py-3.5 border-2 border-[#00ffff] text-[#00ffff] hover:bg-[#00ffff]/10 font-bold rounded-2xl">
+          CONNECT WALLET
+        </button>
+
+        <button id="myNftButton" onclick="showMyNFTs()" 
+                class="hidden neon-button px-8 py-3.5 border-2 border-[#00ffff] text-[#00ffff] hover:bg-[#00ffff]/10 font-bold rounded-2xl">
+          MY NFT
+        </button>
+
+        <div id="walletInfo" class="hidden flex items-center gap-4">
+          <button onclick="disconnectWallet()" class="px-6 py-3 border-2 border-red-500 text-red-400 hover:bg-red-500/10 font-bold rounded-xl">DISCONNECT</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="min-h-screen flex items-center justify-center relative bg-[radial-gradient(at_center,#1a0033_0%,#000000_70%)]">
+    <div class="text-center z-10 px-6">
+      <p class="text-[#ff00ff] text-2xl mb-4 tracking-[6px]">TEMPO CHAIN MAINNET • OFFICIAL COLLECTION</p>
+      <h1 class="text-7xl md:text-8xl font-bold glitch mb-6 leading-none">CYBERPUNK<br>BULL NFT</h1>
+      <p class="max-w-2xl mx-auto text-3xl text-[#00ffcc]/90 mb-12">Only <span class="text-white font-bold">77</span> will ever exist.</p>
+      <a href="#mint" class="neon-button inline-block px-16 py-6 border-4 border-[#ff00ff] text-[#ff00ff] text-3xl font-bold tracking-widest hover:bg-[#ff00ff] hover:text-black">MINT YOUR BULL</a>
+    </div>
+  </section>
+
+  <!-- Gallery -->
+  <section id="all-nfts" class="py-20 bg-[#0a001f]">
+    <div class="max-w-7xl mx-auto px-6">
+      <h2 class="text-6xl glitch text-center mb-16">THE COLLECTION — <span id="gallery-count" class="text-white">0/77</span> REVEALED</h2>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-8" id="nft-grid"></div>
+    </div>
+  </section>
+
+  <!-- My NFTs -->
+  <section id="my-nfts-section" class="py-20 bg-[#0a001f] hidden">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="flex justify-between items-center mb-10">
+        <h2 class="text-6xl glitch">MY NFT COLLECTION</h2>
+        <button onclick="backToAllNFTs()" class="neon-button px-8 py-3 border border-[#00ffff] text-[#00ffff]">← BACK TO COLLECTION</button>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-8" id="my-nft-grid"></div>
+      <div id="no-nft-message" class="hidden text-center py-20 text-2xl text-[#ff00ff]">
+        You don't own any Cyber Bull NFT yet.
+      </div>
+    </div>
+  </section>
+
+  <!-- Mint Section -->
+  <section id="mint" class="py-24 bg-black border-t-4 border-[#ff00ff]">
+    <div class="max-w-4xl mx-auto px-6 text-center">
+      <h2 class="text-6xl glitch mb-10">MINT YOUR CYBERBULL</h2>
+      <div class="bg-[#0f0022] border-4 border-[#ff00ff] p-12 rounded-3xl">
+        <p class="text-4xl mb-4">Single Mint: <span class="text-white font-bold">2 PATHUSD</span></p>
+        <p class="text-4xl mb-8">Batch Mint (2): <span class="text-white font-bold">4 PATHUSD</span></p>
+        <p class="text-2xl mb-10">Minted: <span id="minted-count" class="text-white font-bold">0</span> / 77</p>
+        
+        <div id="mint-loading">
+          <div class="cyber-spinner"></div>
+          <p id="loading-text" class="loading-text mt-6">APPROVING PATHUSD...</p>
+        </div>
+
+        <div id="status" class="min-h-[60px] text-lg mb-8"></div>
+        
+        <div class="flex flex-col md:flex-row gap-4 justify-center max-w-md mx-auto">
+          <button onclick="mintNFT(1)" id="mintSingleBtn" disabled 
+                  class="neon-button flex-1 py-6 text-2xl font-bold bg-[#ff00ff] text-black rounded-2xl">
+            MINT 1 (2 PATHUSD)
+          </button>
+          <button onclick="mintNFT(2)" id="mintBatchBtn" disabled 
+                  class="neon-button flex-1 py-6 text-2xl font-bold bg-[#00ffff] text-black rounded-2xl">
+            BATCH MINT 2 (4 PATHUSD)
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lightbox -->
+  <div id="lightbox" onclick="if(event.target === this) closeLightbox()">
+    <span class="absolute top-8 right-8 text-5xl cursor-pointer text-[#ff00ff]" onclick="closeLightbox()">×</span>
+    <img id="lightbox-image" src="" alt="Cyber Bull NFT">
+  </div>
+
+  <!-- Metadata Modal -->
+  <div id="metadata-modal" onclick="if(event.target === this) closeMetadataModal()">
+    <div class="bg-[#0f0022] p-8 rounded-3xl max-w-lg w-full mx-4 border border-[#ff00ff]">
+      <div class="flex justify-between mb-6">
+        <h3 id="modal-title" class="text-2xl glitch">NFT METADATA</h3>
+        <span onclick="closeMetadataModal()" class="text-4xl cursor-pointer text-[#ff00ff]">×</span>
+      </div>
+      <div id="modal-content" class="text-sm leading-relaxed text-[#00ffcc]"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== CONFIG ====================
+    const PATHUSD_ADDRESS = "0x20c0000000000000000000000000000000000000";
+    const CONTRACT_ADDRESS = "0x28F47e55187acaf1a3341750df8D4BBA74A1CB00";
+    const TEMPO_CHAIN_ID = "0x1079";
+
+    const CONTRACT_ABI = [
+      {"inputs":[],"stateMutability":"nonpayable","type":"constructor"},
+      {"inputs":[{"internalType":"address","name":"sender","type":"address"},{"internalType":"uint256","name":"tokenId","type":"uint256"},{"internalType":"address","name":"owner","type":"address"}],"name":"ERC721IncorrectOwner","type":"error"},
+      {"inputs":[{"internalType":"address","name":"operator","type":"address"},{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"ERC721InsufficientApproval","type":"error"},
+      {"inputs":[{"internalType":"address","name":"approver","type":"address"}],"name":"ERC721InvalidApprover","type":"error"},
+      {"inputs":[{"internalType":"address","name":"operator","type":"address"}],"name":"ERC721InvalidOperator","type":"error"},
+      {"inputs":[{"internalType":"address","name":"owner","type":"address"}],"name":"ERC721InvalidOwner","type":"error"},
+      {"inputs":[{"internalType":"address","name":"receiver","type":"address"}],"name":"ERC721InvalidReceiver","type":"error"},
+      {"inputs":[{"internalType":"address","name":"sender","type":"address"}],"name":"ERC721InvalidSender","type":"error"},
+      {"inputs":[{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"ERC721NonexistentToken","type":"error"},
+      {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"owner","type":"address"},{"indexed":true,"internalType":"address","name":"approved","type":"address"},{"indexed":true,"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"Approval","type":"event"},
+      {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"owner","type":"address"},{"indexed":true,"internalType":"address","name":"operator","type":"address"},{"indexed":false,"internalType":"bool","name":"approved","type":"bool"}],"name":"ApprovalForAll","type":"event"},
+      {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"from","type":"address"},{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":true,"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"Transfer","type":"event"},
+      {"inputs":[{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"approve","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"inputs":[{"internalType":"address","name":"owner","type":"address"}],"name":"balanceOf","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"getApproved","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"address","name":"owner","type":"address"},{"internalType":"address","name":"operator","type":"address"}],"name":"isApprovedForAll","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"mint","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"inputs":[],"name":"name","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"ownerOf","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"address","name":"from","type":"address"},{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"safeTransferFrom","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"inputs":[{"internalType":"address","name":"from","type":"address"},{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"tokenId","type":"uint256"},{"internalType":"bytes","name":"data","type":"bytes"}],"name":"safeTransferFrom","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"inputs":[{"internalType":"address","name":"operator","type":"address"},{"internalType":"bool","name":"approved","type":"bool"}],"name":"setApprovalForAll","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"inputs":[],"name":"symbol","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"tokenURI","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},
+      {"inputs":[],"name":"totalSupply","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"address","name":"from","type":"address"},{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"tokenId","type":"uint256"}],"name":"transferFrom","outputs":[],"stateMutability":"nonpayable","type":"function"}
+    ];
+
+    let web3 = null;
+    let account = null;
+
+    const PATHUSD_ABI = [
+      {"constant":false,"inputs":[{"name":"spender","type":"address"},{"name":"amount","type":"uint256"}],"name":"approve","outputs":[{"name":"","type":"bool"}],"type":"function"},
+      {"constant":true,"inputs":[{"name":"owner","type":"address"},{"name":"spender","type":"address"}],"name":"allowance","outputs":[{"name":"","type":"uint256"}],"type":"function"}
+    ];
+
+    const nfts = Array.from({ length: 77 }, (_, i) => ({
+      id: i + 1,
+      file: `bull ${i + 1}.jpg`,
+      name: `Cyber Bull #${(i + 1).toString().padStart(3, '0')}`,
+      rarity: i <= 5 ? "legendary" : i <= 25 ? "epic" : "rare",
+      description: "A powerful cyberpunk bull roaming the neon streets of Tempo Chain.",
+      attributes: [
+        { trait_type: "Background", value: "Neon Rain" },
+        { trait_type: "Horns", value: "Chrome" },
+        { trait_type: "Eyes", value: "Laser Red" }
+      ]
+    }));
+
+    let myNFTs = [];
+
+    // ==================== ADD TEMPO NETWORK ====================
+    async function addTempoNetwork() {
+      if (!window.ethereum) return alert("MetaMask tidak terdeteksi!");
+      try {
+        await window.ethereum.request({
+          method: "wallet_addEthereumChain",
+          params: [{
+            chainId: "0x1079",
+            chainName: "Tempo Mainnet",
+            rpcUrls: ["https://rpc.tempo.xyz"],
+            nativeCurrency: { name: "PATHUSD", symbol: "PATHUSD", decimals: 18 },
+            blockExplorerUrls: ["https://explore.tempo.xyz"]
+          }]
+        });
+        alert("✅ Tempo Mainnet berhasil ditambahkan ke MetaMask!\n\nSekarang klik CONNECT WALLET.");
+      } catch (error) {
+        alert("Penambahan network dibatalkan atau gagal.");
+      }
+    }
+
+    // ==================== CONNECT WALLET ====================
+    async function connectWallet() {
+      if (!window.ethereum) return alert("MetaMask tidak terdeteksi!");
+
+      try {
+        web3 = new Web3(window.ethereum);
+        const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+        account = accounts[0];
+
+        try {
+          await window.ethereum.request({
+            method: "wallet_switchEthereumChain",
+            params: [{ chainId: "0x1079" }]
+          });
+        } catch (switchError) {
+          if (switchError.code === 4902) {
+            alert("Tempo Network belum ada di MetaMask.\n\nKlik tombol 'ADD TEMPO NETWORK' terlebih dahulu.");
+            return;
+          }
+          throw switchError;
+        }
+
+        document.getElementById("connectButton").classList.add("hidden");
+        document.getElementById("walletInfo").classList.remove("hidden");
+        document.getElementById("myNftButton").classList.remove("hidden");
+
+        await updateMintedCount();
+        await loadMyNFTs();
+
+        document.getElementById("mintSingleBtn").disabled = false;
+        document.getElementById("mintBatchBtn").disabled = false;
+
+      } catch (err) {
+        alert("Gagal connect wallet. Coba tambahkan network terlebih dahulu.");
+      }
+    }
+
+    async function updateMintedCount() {
+      if (!web3) return;
+      try {
+        const nft = new web3.eth.Contract(CONTRACT_ABI, CONTRACT_ADDRESS);
+        const minted = await nft.methods.totalSupply().call();
+        document.getElementById("minted-count").innerHTML = `<span class="text-white font-bold">${minted}</span> / 77`;
+      } catch (e) {}
+    }
+
+    async function loadMyNFTs() {
+      if (!web3 || !account) return;
+      myNFTs = [];
+      try {
+        const contract = new web3.eth.Contract(CONTRACT_ABI, CONTRACT_ADDRESS);
+        const balance = await contract.methods.balanceOf(account).call();
+        for (let i = 0; i < Number(balance); i++) {
+          const tokenId = await contract.methods.tokenOfOwnerByIndex(account, i).call();
+          myNFTs.push(Number(tokenId));
+        }
+      } catch (e) {}
+    }
+
+    function disconnectWallet() {
+      account = null; web3 = null;
+      document.getElementById("connectButton").classList.remove("hidden");
+      document.getElementById("walletInfo").classList.add("hidden");
+      document.getElementById("myNftButton").classList.add("hidden");
+    }
+
+    async function mintNFT(quantity) {
+      if (!account) return alert("Please connect MetaMask first");
+
+      const loadingEl = document.getElementById("mint-loading");
+      const statusEl = document.getElementById("status");
+      const singleBtn = document.getElementById("mintSingleBtn");
+      const batchBtn = document.getElementById("mintBatchBtn");
+      const loadingText = document.getElementById("loading-text");
+
+      singleBtn.disabled = true;
+      batchBtn.disabled = true;
+      loadingEl.style.display = "flex";
+      statusEl.textContent = "";
+
+      try {
+        const pathusd = new web3.eth.Contract(PATHUSD_ABI, PATHUSD_ADDRESS);
+        const nftContract = new web3.eth.Contract(CONTRACT_ABI, CONTRACT_ADDRESS);
+        const totalPrice = web3.utils.toWei((2 * quantity).toString(), "ether");
+
+        loadingText.textContent = "APPROVING PATHUSD...";
+        const allowance = await pathusd.methods.allowance(account, CONTRACT_ADDRESS).call();
+        if (BigInt(allowance) < BigInt(totalPrice)) {
+          await pathusd.methods.approve(CONTRACT_ADDRESS, totalPrice).send({ from: account });
+        }
+
+        loadingText.textContent = quantity === 2 ? "BATCH MINTING 2 NFTs..." : "MINTING NFT...";
+        const tx = await nftContract.methods.mint(quantity).send({ from: account });
+
+        statusEl.innerHTML = `🎉 Successfully minted <strong>${quantity}</strong> CyberBull(s)! <br>
+          <a href="https://explore.tempo.xyz/tx/${tx.transactionHash}" target="_blank" class="text-[#00ffff] underline">View on Explorer</a>`;
+        statusEl.className = "text-green-400";
+
+        await updateMintedCount();
+        await loadMyNFTs();
+
+      } catch (error) {
+        statusEl.textContent = "Transaction failed or rejected.";
+        statusEl.className = "text-red-400";
+      } finally {
+        setTimeout(() => {
+          loadingEl.style.display = "none";
+          singleBtn.disabled = false;
+          batchBtn.disabled = false;
+        }, 1500);
+      }
+    }
+
+    function getRarityClass(rarity) {
+      if (rarity === "legendary") return "rarity-legendary";
+      if (rarity === "epic") return "rarity-epic";
+      return "rarity-rare";
+    }
+
+    function renderNFTs() {
+      const grid = document.getElementById("nft-grid");
+      grid.innerHTML = "";
+      nfts.forEach(nft => {
+        const card = document.createElement("div");
+        card.className = `nft-card bg-[#1a0033] border-2 border-[#ff00ff]/40 rounded-2xl overflow-hidden`;
+        card.innerHTML = `
+          <img src="${nft.file}" class="w-full aspect-square object-cover" onclick="showLightbox('${nft.file}')">
+          <div class="p-4 text-center">
+            <p class="text-[#00ffff]">#${nft.id.toString().padStart(3, '0')} - ${nft.name}</p>
+            <span class="inline-block mt-2 px-4 py-1 text-xs font-bold rounded-full ${getRarityClass(nft.rarity)}">
+              ${nft.rarity.toUpperCase()}
+            </span>
+            <div class="mt-4 flex gap-2">
+              <button onclick="showMetadata(${nft.id}); event.stopImmediatePropagation();" 
+                      class="neon-button flex-1 py-2 text-xs font-bold bg-[#00ffff] text-black rounded">METADATA</button>
+              <button onclick="viewOnExplorer(${nft.id}); event.stopImmediatePropagation();" 
+                      class="neon-button flex-1 py-2 text-xs font-bold border border-[#ff00ff] text-[#ff00ff] rounded hover:bg-[#ff00ff] hover:text-black">EXPLORER</button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function viewOnExplorer(tokenId) {
+      window.open(`https://explore.tempo.xyz/token/${CONTRACT_ADDRESS}/${tokenId}`, "_blank");
+    }
+
+    function showLightbox(src) {
+      document.getElementById("lightbox-image").src = src;
+      document.getElementById("lightbox").style.display = "flex";
+    }
+
+    function closeLightbox() {
+      document.getElementById("lightbox").style.display = "none";
+    }
+
+    function showMetadata(id) {
+      const nft = nfts.find(n => n.id === id);
+      if (!nft) return;
+      let html = `<p class="text-[#ff00ff] text-xl mb-4">#${nft.id.toString().padStart(3,'0')} — ${nft.name}</p>`;
+      html += `<p class="mb-6 opacity-90">${nft.description}</p>`;
+      html += `<div class="grid grid-cols-2 gap-3 text-xs mb-6">`;
+      nft.attributes.forEach(attr => {
+        html += `<div class="bg-black/70 p-3 rounded border border-[#ff00ff]/30"><span class="block text-[#00ffff]">${attr.trait_type}</span><span class="text-white font-bold">${attr.value}</span></div>`;
+      });
+      html += `</div>`;
+      document.getElementById("modal-title").textContent = `NFT #${nft.id.toString().padStart(3,'0')} METADATA`;
+      document.getElementById("modal-content").innerHTML = html;
+      document.getElementById("metadata-modal").style.display = "flex";
+    }
+
+    function closeMetadataModal() {
+      document.getElementById("metadata-modal").style.display = "none";
+    }
+
+    function showMyNFTs() {
+      document.getElementById("all-nfts").classList.add("hidden");
+      document.getElementById("my-nfts-section").classList.remove("hidden");
+      // Isi grid my nft (sama seperti sebelumnya)
+    }
+
+    function backToAllNFTs() {
+      document.getElementById("my-nfts-section").classList.add("hidden");
+      document.getElementById("all-nfts").classList.remove("hidden");
+    }
+
+    window.onload = () => renderNFTs();
+  </script>
+</body>
+</html>
